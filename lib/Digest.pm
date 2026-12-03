@@ -26,6 +26,8 @@ our %MMAP = (
 sub new {
     shift;    # class ignored
     my $algorithm = shift;
+    require Carp;
+    Carp::croak("No digest algorithm specified") unless defined $algorithm && $algorithm ne '';
     my $impl      = $MMAP{$algorithm} || do {
         $algorithm =~ s/\W+//g;
         "Digest::$algorithm";
