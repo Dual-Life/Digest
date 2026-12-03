@@ -3,7 +3,7 @@
 use strict;
 use warnings;
 
-use Test::More tests => 5;
+use Test::More tests => 7;
 
 use File::Temp 'tempfile';
 
@@ -54,3 +54,19 @@ use Digest::file qw(digest_file digest_file_hex digest_file_base64);
 
 ok !eval { digest_file( "not-there.txt", "Foo" ) };
 ok $@;
+
+# Empty file: addfile() reads 0 bytes, digest still works
+{
+    my ( $fh, $file ) = tempfile( UNLINK => 1 );
+    close($fh) || die "Can't write '$file': $!";
+    is( digest_file( $file, "Foo" ), "0000", "empty file produces zero-length digest" );
+}
+
+# File larger than the 4096-byte addfile() read buffer
+{
+    my ( $fh, $file ) = tempfile( UNLINK => 1 );
+    binmode($fh);
+    print $fh "x" x 10_000;
+    close($fh) || die "Can't write '$file': $!";
+    is( digest_file( $file, "Foo" ), "10000", "file larger than read buffer digests correctly" );
+}
